@@ -1,0 +1,24 @@
+name: ShopList CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+
+      - name: Backend - Python syntax check
+        run: find app/backend -name "*.py" -print0 | xargs -0 python3 -m py_compile
+
+      - name: Stats - Node syntax check
+        run: find app/stats -name "*.js" -not -path "*/node_modules/*" -exec node --check {} \;
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+
+      - name: Chart - helm lint
+        run: helm lint helm/shoplist
