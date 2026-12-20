@@ -1,0 +1,26 @@
+stages:
+  - test
+  - build
+
+test:
+  stage: test
+  image: nikolaik/python-nodejs:python3.12-nodejs20
+  script:
+    - find app/backend -name "*.py" -print0 | xargs -0 python3 -m py_compile
+    - find app/stats -name "*.js" -not -path "*/node_modules/*" -exec node --check {} \;
+    - cd app/backend
+    - pip install -r requirements.txt pytest
+    - python -m pytest -v
+
+build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  parallel:
+    matrix:
+      - SERVICE: [backend, stats, frontend]
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $CI_REGISTRY_IMAGE/shoplist-$SERVICE:$CI_COMMIT_SHORT_SHA app/$SERVICE
+    - docker push $CI_REGISTRY_IMAGE/shoplist-$SERVICE:$CI_COMMIT_SHORT_SHA
